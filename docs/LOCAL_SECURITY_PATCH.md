@@ -96,6 +96,20 @@ The HTTP listener is local-only. Remote use requires a separately authenticated 
 
 An upstream upgrade can replace these local changes. Recheck dependencies and confirm the input-limit protections remain in place before installing another version.
 
+## GitHub CLI connectivity
+
+Use `rtk proxy gh` with the exact checkout as `cwd` and `access: "inherit"` for Codexless command calls on this Mac. Set `--repo OWNER/REPO` for PR and issue operations when the target could be ambiguous. For example, `rtk proxy gh pr view 7 --repo OWNER/REPO --json number,url` makes the repository explicit.
+
+If `gh` reports a connection, DNS, TLS, or Keychain error in a local sandbox, run `rtk proxy gh auth status --hostname github.com` and retry the original read through the normal approved host execution path. In Codex use `sandbox_permissions: "require_escalated"`. In Claude use its normal host approval flow. A sandbox connection error alone does not establish that GitHub credentials have expired. Check the repository, branch, and GitHub state before retrying an uncertain write. Keep tokens in the configured credential store.
+
+## Production MinIO backup over SSH
+
+Through the authorized SSH connection, use the reviewed VPS helper listed in the local MCP operator guidance. Set the project checkout as the Codexless `cwd` with `access: "inherit"`. The helper's `--check` mode inventories the live bucket and reads its configuration without modifying it. Its `--fixture` mode verifies backup and restore with synthetic data in disposable MinIO instances. Both modes passed through the local Codexless connector.
+
+For a requested production backup, use `--backup` with the same helper. It reads credentials only on the VPS, creates an owner-only archive, checks for source changes during capture, and verifies object hashes, metadata, tags and supported bucket settings in an isolated restore. Treat the archive as verified only after exit code 0 and `restore=passed`. Copy it over authenticated SSH to the approved private backup location and compare its SHA-256. Keep credential values, environment dumps and archive contents out of tool arguments and responses. If Codexless returns a job reference, poll that job through completion.
+
+On a denial, preserve the exact error and UTC timestamp. Check the local recent-call receipt window for a matching tool call before changing anything. A receipt establishes that the call reached the Codexless service. A missing receipt cannot establish which upstream layer stopped it, and a generic `tool_error` does not establish why it failed. Follow the tool's approval flow for approval-required actions and inspect state before retrying an uncertain outcome.
+
 ## Upstream security references
 
 - [MCP validation resource-exhaustion advisory](https://github.com/modelcontextprotocol/typescript-sdk/security/advisories/GHSA-46jr-4wx8-v453)
