@@ -195,6 +195,13 @@ Uninstall:
 "$HOME/Library/Application Support/Codexless/app/bin/codexless-uninstall.sh"
 ```
 
+#### Codexless Menu
+
+Build and open the optional macOS menu bar app from the checkout with `sh macos/menu-bar/install.sh`.
+It shows the local HTTP service status, running agents, agents awaiting approval, active MCP requests and background jobs, and the time of the last MCP request. The service control shows **Start Codexless** when disconnected and **Stop Codexless** when active. It loads or unloads the user LaunchAgents `local.codexless.http` and, when present, `local.codexless.browser` for the current login session. **Open at Login** enables the menu app at sign-in.
+
+The app requires macOS 13 or newer and Swift from Xcode or the Command Line Tools. After installing the app, start or restart the HTTP service from a build that supports the menu. The app reads aggregate activity over a private Unix socket in your Codexless state directory.
+
 ### Ubuntu Linux (Preview)
 
 Linux uses the independent service name `codexless-linux` and XDG application, configuration, and state directories. Its isolated `CODEX_HOME` does not read or change your existing `~/.codex/config.toml` or copy its login credentials. Existing Windows/macOS connections remain separate.

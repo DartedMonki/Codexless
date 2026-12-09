@@ -156,6 +156,7 @@ assert.equal((await executor.steer(wrong)).controlAcceptance, "unknown");
 assert.equal((await executor.steer(wrong)).controlAcceptance, "unknown");
 assert.equal(fake.count("turn/steer"), 2);
 fake.approval({id: "approval-1", method: "item/commandExecution/requestApproval", params: {threadId: fake.thread.id, turnId: started.turnId, itemId: "cmd"}, reject() {}, resolve() {}});
+assert.deepEqual(executor.activity(), { running: 0, awaitingApproval: 1 });
 await assert.rejects(() => executor.steer({...input, clientRequestId: "pending-block"}), /pending Codex approval/);
 assert.equal(fake.count("turn/steer"), 2);
 console.log("PASS: concurrent request deduplication, wrong-turn unknown/no replay, pending approval blocks steer");

@@ -44,7 +44,7 @@
     "release:preflight": "node scripts/release-preflight.mjs",
     "test:agent-progress-steer": "node --test test/agent-progress.mjs test/agent-steer.mjs test/agent-steer-boundaries.mjs",
     "test:linux": "node test/linux-core-security.mjs && node --test test/linux-lifecycle.mjs test/linux-app-server-cleanup.mjs && node test/linux-mcp-integration.mjs",
-    "test:platform": "node --test test/platform-regression.mjs"
+    "test:platform": "node --test test/platform-regression.mjs test/local-menu-status.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/node": "2.1.2",

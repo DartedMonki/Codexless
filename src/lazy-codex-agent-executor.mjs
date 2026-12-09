@@ -13,6 +13,10 @@ export class LazyCodexAgentExecutor {
     return this.#delegate?.running === true;
   }
 
+  activity() {
+    return this.#delegate?.activity() ?? { running: 0, awaitingApproval: 0 };
+  }
+
   async open() {
     if (this.#closed) throw new Error("LazyCodexAgentExecutor is closed");
     return { deferred: true, runtimeLane: "existing" };

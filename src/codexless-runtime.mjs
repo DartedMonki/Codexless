@@ -252,10 +252,15 @@ export async function createCodexlessRuntime({
         )
   );
   const maxConcurrent = localCommandConcurrencyFromEnv(env);
+  const activeCommandJobs = new Set();
   const commandJobs = localCommandJobsFromEnv(env) ? {
-    onTransition: env.CODEXLESS_LOCAL_DIAGNOSTICS === "1"
-      ? event => process.stderr.write(JSON.stringify({ event: "command_job", ...event }) + "\n")
-      : null,
+    onTransition(event) {
+      if (event.status === "completed") activeCommandJobs.delete(event.jobRef);
+      else activeCommandJobs.add(event.jobRef);
+      if (env.CODEXLESS_LOCAL_DIAGNOSTICS === "1") {
+        process.stderr.write(JSON.stringify({ event: "command_job", ...event }) + "\n");
+      }
+    },
   } : null;
   const commandMaxTimeoutMs = localCommandTimeoutFromEnv(env);
   const localMcpGuidance = publicPreview ? localMcpGuidanceFromEnv(env) : "";
@@ -708,6 +713,8 @@ export async function createCodexlessRuntime({
     return {
       createServer,
       close,
+      agentActivity: () => agentExecutor?.activity?.() ?? { running: 0, awaitingApproval: 0 },
+      commandJobCount: () => activeCommandJobs.size,
       mode,
       // Compatibility booleans retained for older callers; canonical code uses mode.
       privateConstruction,

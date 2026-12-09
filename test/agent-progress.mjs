@@ -87,6 +87,7 @@ const started = await executor.start({
   clientRequestId: "progress-start-1",
 });
 assert.equal(started.status, "running");
+assert.deepEqual(executor.activity(), { running: 1, awaitingApproval: 0 });
 assert.deepEqual(started.progress, { latestAgentMessage: null, plan: null, activeItem: null });
 
 const currentTurnId = started.turnId;
@@ -171,6 +172,7 @@ fake.emit("turn/completed", {
     items: [{ id: "final", type: "agentMessage", text: "Final bounded result" }],
   },
 });
+assert.deepEqual(executor.activity(), { running: 0, awaitingApproval: 0 });
 progressSnapshot = await executor.show({ agentRef: started.agentRef });
 assert.equal(progressSnapshot.status, "idle");
 assert.equal(progressSnapshot.progress.activeItem, null);

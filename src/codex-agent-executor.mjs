@@ -332,6 +332,16 @@ export class CodexAgentExecutor {
     return this.#opened && !this.#closed && this.#client.running;
   }
 
+  activity() {
+    const counts = { running: 0, awaitingApproval: 0 };
+    if (!this.running) return counts;
+    for (const agent of this.#agents.values()) {
+      if (agent.status === "awaitingApproval") counts.awaitingApproval++;
+      if (agent.status === "starting" || agent.status === "running") counts.running++;
+    }
+    return counts;
+  }
+
   async open() {
     if (this.#closed) throw new Error("CodexAgentExecutor is closed");
     if (this.#opened) return this.#client.initializedResult;

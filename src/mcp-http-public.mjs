@@ -1,10 +1,12 @@
 import http from "node:http";
 import { createRequire } from "node:module";
+import path from "node:path";
 import { createCodexlessRuntime } from "./codexless-runtime.mjs";
 import { createMcpHttpSessionRouter } from "./mcp-http-session-router.mjs";
 import { MCP_INPUT_LIMITS } from "./mcp-input-limits.mjs";
 import { installLocalHttpDiagnostics } from "./recent-call-diagnostics.mjs";
-import { codexlessIdentity } from "./linux-identity.mjs";
+import { codexlessIdentity, codexlessPaths } from "./linux-identity.mjs";
+import { startLocalMenuStatus } from "./local-menu-status.mjs";
 
 const require = createRequire(import.meta.url);
 const { createMcpHandler } = require("@modelcontextprotocol/server");
@@ -38,6 +40,7 @@ const sessionRouter = createMcpHttpSessionRouter({
 });
 const validateHost = localhostHostValidation();
 const validateOrigin = localhostOriginValidation();
+let menuStatus = null;
 
 const server = http.createServer(async (req, res) => {
   installLocalHttpDiagnostics(req, res, { enabled: process.env.CODEXLESS_LOCAL_DIAGNOSTICS === "1" });
@@ -66,7 +69,11 @@ const server = http.createServer(async (req, res) => {
       res.end(JSON.stringify({ error: "not_found" }));
       return;
     }
-    await sessionRouter.handle(req, res);
+    if (menuStatus && req.method === "POST") {
+      await menuStatus.trackRequest(() => sessionRouter.handle(req, res));
+    } else {
+      await sessionRouter.handle(req, res);
+    }
   } catch (error) {
     console.error("[codexless-public-http]", error);
     if (!res.headersSent) {
@@ -85,6 +92,19 @@ await new Promise((resolve, reject) => {
   server.once("error", reject);
   server.listen(port, host, resolve);
 });
+if (process.platform === "darwin") {
+  const logMenuError = (error) => console.error("[codexless-menu-status]", error.message);
+  try {
+    menuStatus = await startLocalMenuStatus({
+      directory: path.join(codexlessPaths().state, "menu"),
+      agentActivity: runtime.agentActivity,
+      commandJobCount: runtime.commandJobCount,
+      onError: logMenuError,
+    });
+  } catch (error) {
+    logMenuError(error);
+  }
+}
 console.error(`Codexless public HTTP listening on http://${host}:${port}/mcp; surface=${runtime.surfaceVersion}`);
 
 let closing = false;
@@ -92,6 +112,7 @@ async function shutdown(signal) {
   if (closing) return;
   closing = true;
   try {
+    await menuStatus?.close();
     await sessionRouter.close();
     await mcpHandler.close();
     await new Promise((resolve) => server.close(() => resolve()));
